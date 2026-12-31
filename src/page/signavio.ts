@@ -6,7 +6,7 @@ import {
   BPMN_NAMESPACE, isEdge, rectOf, snippetRect, translate, withFreshIds, type Point, type Rect, type Shape,
 } from "../bpmn/snippet";
 import { orient, poolAsLanes } from "../bpmn/swimlanes";
-import type { SelectedItem, Selection } from "./protocol";
+import type { SaveResult, SelectedItem, Selection } from "./protocol";
 
 /* The parts of the Oryx API used here. */
 type OryxBounds = { upperLeft(): Point; lowerRight(): Point };
@@ -45,6 +45,8 @@ type Facade = {
   getRules(): { canContain(args: Record<string, unknown>): boolean };
   importJSON(json: unknown): OryxShape[] | null;
   executeCommands(commands: { execute(): void; rollback(): void }[]): void;
+  getModelMetaData(): { new?: boolean; revision: number | string; name: string };
+  raiseEvent(event: { type: string; successClb?: () => void }): void;
   eventCoordinates(event: { clientX: number; clientY: number }): Point;
 };
 type PageWindow = Window & { Ext?: { ComponentMgr?: { all?: { items?: { facade?: Facade }[] } } } };
@@ -338,12 +340,16 @@ export async function setType({ ids, stencil: stencilId, tasktype }: { ids: stri
 
 /* --------------------------------------------------------------- clipboard */
 
-/** Signavio's clipboard lives on its server. Requests need the session token from this cookie. */
-const clipboardRequest = async (init: RequestInit): Promise<Response> => {
+/** Signavio's server wants the session token from this cookie as a header. */
+const request = (url: string, init: RequestInit): Promise<Response> => {
   const token = document.cookie.split("; ").find((cookie) => cookie.startsWith("token="))?.slice(6) ?? "";
-  const response = await fetch("/p/clipboard", {
+  return fetch(url, {
     ...init, credentials: "same-origin", headers: { "x-signavio-id": token, "x-requested-with": "XMLHttpRequest", accept: "application/json" },
   });
+};
+
+const clipboardRequest = async (init: RequestInit): Promise<Response> => {
+  const response = await request("/p/clipboard", init);
   if (!response.ok) throw new Error(response.status === 401 ? "Your Signavio session has expired. Reload the page." : `Signavio's clipboard answered with ${response.status}.`);
   return response;
 };
@@ -357,4 +363,70 @@ export async function readClipboard(): Promise<unknown> {
 export async function writeClipboard({ value }: { value: unknown }): Promise<null> {
   await clipboardRequest({ method: "POST", body: new URLSearchParams({ value_json: JSON.stringify(value), namespace: BPMN_NAMESPACE }) });
   return null;
+}
+
+/* ------------------------------------------------------------------- save */
+
+/** Signavio's own "unsaved changes" check, the one behind the browser's warning when you leave. */
+const hasUnsavedChanges = (): boolean => {
+  try {
+    return Boolean(window.onbeforeunload?.call(window, new Event("beforeunload") as BeforeUnloadEvent));
+  } catch {
+    return false;
+  }
+};
+
+export async function unsaved(): Promise<boolean> {
+  return findFacade() !== null && hasUnsavedChanges();
+}
+
+/** Signavio's save dialog and messages put a mask over the page. */
+const dialogOpen = (): boolean => document.querySelector("#edit_model") !== null ||
+  [...document.querySelectorAll<HTMLElement>(".ext-el-mask, .x-window-dlg")].some((element) => element.getClientRects().length > 0 && getComputedStyle(element).visibility !== "hidden");
+
+const SAVE_TIMEOUT = 90_000;
+
+/**
+ * Saves with Signavio's own save command, so revision, title and "unsaved" mark stay right. That command asks
+ * questions when others saved in the meantime or when saving publishes; those cases are left to the user.
+ */
+export async function save(): Promise<SaveResult> {
+  const facade = await editor();
+  if (!hasUnsavedChanges()) return { state: "saved" };
+  if (dialogOpen()) return { state: "waiting" };
+  const blocked = (reason: string): SaveResult => ({ state: "blocked", reason });
+  const model = facade.getModelMetaData();
+  if (model.new) return blocked("Save this diagram once yourself, then auto-save takes over.");
+  if (new URLSearchParams(location.search).has("revision")) return blocked("Auto-save is paused: this is an older version of the diagram.");
+
+  let stored: { revision?: number | string; name?: string; autoPublish?: boolean; isAlreadyPublished?: boolean };
+  try {
+    const url = new URL(location.href);
+    url.pathname = url.pathname.replace(/\/editor$/, "/editordata");
+    url.searchParams.set("_dc", String(Date.now()));
+    url.hash = "";
+    const response = await request(url.href, { method: "GET" });
+    if (response.status === 401) return blocked("Auto-save is paused: log in to Signavio again in a new tab.");
+    if (response.status === 403) return blocked("Auto-save is paused: you can't save this diagram.");
+    if (!response.ok) return { state: "offline" };
+    stored = await response.json() as typeof stored;
+  } catch {
+    return { state: "offline" };
+  }
+  if (stored.revision === undefined) return { state: "offline" };
+  if (String(stored.revision) !== String(model.revision)) return blocked("Auto-save is paused: this diagram was also changed somewhere else. Save it yourself to decide what to keep.");
+  if (stored.isAlreadyPublished) {
+    const name = new DOMParser().parseFromString(stored.name ?? "", "text/html").body.textContent;
+    if (stored.autoPublish || name !== model.name) return blocked("Auto-save is paused: saving would publish your changes right away.");
+  }
+  if (dialogOpen()) return { state: "waiting" };
+
+  return new Promise((resolve) => {
+    // Signavio shows its own message when saving fails, but doesn't tell us.
+    const timer = window.setTimeout(() => resolve(blocked("Auto-save is paused: Signavio didn't confirm the last save.")), SAVE_TIMEOUT);
+    facade.raiseEvent({ type: "file.dosave", successClb: () => {
+      window.clearTimeout(timer);
+      resolve({ state: "saved" });
+    } });
+  });
 }

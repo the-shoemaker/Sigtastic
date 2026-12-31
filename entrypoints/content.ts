@@ -1,6 +1,7 @@
 import { stencilSnippet, taskType, typeKey, typeOptions } from "../src/bpmn/catalog";
 import { renderIcon, renderPreview } from "../src/bpmn/render";
 import { parseSnippet, toClipboard, type Snippet } from "../src/bpmn/snippet";
+import { startAutoSave } from "../src/content/autosave";
 import { call, startBridge } from "../src/content/bridge";
 import { addComponent, createSet, suggestName, type Component, type Library } from "../src/library/library";
 import { loadLibrary, onLibraryChange, updateLibrary } from "../src/library/store";
@@ -51,6 +52,13 @@ export default defineContentScript({
     const ready = loadSettings().then((loaded) => {
       settings = loaded;
       shell.apply(settings);
+    });
+    startAutoSave({
+      minutes: () => settings.autoSave,
+      busy: () => shell.isOpen,
+      unsaved: () => call("unsaved", null),
+      save: () => call("save", null),
+      notify: (message, kind) => shell.toast(message, kind),
     });
 
     function attempt(work: Promise<unknown>): void {

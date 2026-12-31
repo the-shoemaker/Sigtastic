@@ -9,6 +9,8 @@ export default defineUnlistedScript(() => {
     setType: signavio.setType,
     readClipboard: signavio.readClipboard,
     writeClipboard: signavio.writeClipboard,
+    unsaved: signavio.unsaved,
+    save: signavio.save,
   };
 
   signavio.trackPointer();

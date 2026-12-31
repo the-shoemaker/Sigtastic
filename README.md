@@ -19,6 +19,7 @@ In the panel, `⌘ P` switches between sets and `⌘ K` shows everything you can
 - The **BPMN 2.0** set has every element and a few ready-made patterns.
 - Your own sets hold whatever you save, from one task to a whole pool with its flow.
 - Drop a pool on another pool to add it as lanes.
+- Auto-save (off by default, in the settings) saves changed diagrams after 1 to 10 minutes. It never overwrites changes by others and never publishes.
 
 ## Develop
 

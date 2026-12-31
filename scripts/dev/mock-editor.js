@@ -21,14 +21,20 @@ canvas.getAbstractShapesAtPosition = () => [canvas];
 canvas.getZoom = () => 1;
 canvas.update = () => {};
 let selection = [];
-window.mock = { imports: [], canvas, select: (test) => { selection = canvas.getChildShapes(true).filter(test); }, keys: [] };
+// Like Signavio's Save plugin: counts changes, warns before leaving, saves on "file.dosave".
+let changes = 0;
+const model = { new: false, revision: 1, name: "Mock" };
+window.onbeforeunload = () => (changes ? "unsaved" : undefined);
+window.mock = { model, saves: 0, imports: [], canvas, select: (test) => { selection = canvas.getChildShapes(true).filter(test); }, keys: [] };
 const facade = {
   getCanvas: () => canvas, getSelection: () => selection, setSelection: (s) => { selection = s; },
   getStencilSets: () => ({ values: () => [{ stencil: (id) => stencil(id.split("#")[1]), namespace: () => NS }] }),
   getRules: () => ({ canContain: () => true }),
-  executeCommands: (commands) => commands.forEach((c) => c.execute()),
+  executeCommands: (commands) => { changes += 1; commands.forEach((c) => c.execute()); },
+  getModelMetaData: () => model,
+  raiseEvent: ({ type, successClb }) => { if (type === "file.dosave") setTimeout(() => { changes = 0; window.mock.saves += 1; successClb(); }, 50); },
   eventCoordinates: ({ clientX, clientY }) => point(clientX - 250, clientY - 60),
-  importJSON: (json) => { window.mock.imports.push(json); const added = json.childShapes.map((s) => make(s, canvas)); canvas.children.push(...added); selection = added; return added; },
+  importJSON: (json) => { changes += 1; window.mock.imports.push(json); const added = json.childShapes.map((s) => make(s, canvas)); canvas.children.push(...added); selection = added; return added; },
 };
 // The real editor needs a few seconds as well.
 setTimeout(() => { window.Ext = { ComponentMgr: { all: { items: [{}, { facade }] } } }; }, 1200);

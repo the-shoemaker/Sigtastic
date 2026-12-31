@@ -1,7 +1,9 @@
 import type { Library } from "../../src/library/library";
 import { loadLibrary, onLibraryChange, saveLibrary } from "../../src/library/store";
 import { createBackup, parseBackup } from "../../src/shared/backup";
-import { loadSettings, onSettingsChange, saveSettings, type Settings, type Theme } from "../../src/shared/settings";
+import {
+  AUTO_SAVE_MINUTES, loadSettings, onSettingsChange, saveSettings, type AutoSaveMinutes, type Settings, type Theme,
+} from "../../src/shared/settings";
 import {
   ACTIONS, shortcutFor, shortcutFromEvent, shortcutLabels, shortcutProblem, type ActionDefinition, type ActionId,
 } from "../../src/shared/shortcuts";
@@ -99,6 +101,9 @@ const choice = <T extends string>(options: Record<T, string>, value: T, pick: (v
   h("div.segments", { role: "radiogroup" }, ...(Object.entries(options) as [T, string][]).map(([key, label]) =>
     h("button", { type: "button", role: "radio", "aria-checked": String(key === value), onclick: () => pick(key) }, label)));
 
+const toggle = (label: string, on: boolean, set: (on: boolean) => void): HTMLElement =>
+  h("button.switch", { type: "button", role: "switch", "aria-checked": String(on), "aria-label": label, onclick: () => set(!on) });
+
 const row = (title: string, description: string, ...controls: (HTMLElement | null)[]): HTMLElement =>
   h("div.row", {}, h("div.row-text", {}, h("strong", {}, title), h("p", {}, description)), ...controls);
 
@@ -115,15 +120,22 @@ const PAGES: Page[] = [
     ],
   },
   {
-    id: "appearance", title: "Appearance", icon: "appearance", intro: "How the panel and this page look.",
-    content: () => [group("",
-      row("Theme", "Dark, light or whatever your computer uses.",
-        choice<Theme>({ dark: "Dark", light: "Light", system: "System" }, settings.theme, (theme) => change({ theme }))),
-      row("Blur the diagram", "Softens the diagram while the panel is open.",
-        h("button.switch", { type: "button", role: "switch", "aria-checked": String(settings.blur), "aria-label": "Blur the diagram", onclick: () => change({ blur: !settings.blur }) })))],
+    id: "general", title: "General", icon: "settings", intro: "Saving and how things look.",
+    content: () => [
+      group("Auto-save",
+        row("Save automatically", "For diagrams you have saved once yourself.",
+          toggle("Save automatically", settings.autoSave > 0, (on) => change({ autoSave: on ? 5 : 0 }))),
+        settings.autoSave > 0 ? row("Save after", "Each save adds a version to the history.",
+          choice(Object.fromEntries(AUTO_SAVE_MINUTES.map((minutes) => [String(minutes), `${minutes} min`])), String(settings.autoSave),
+            (minutes) => change({ autoSave: Number(minutes) as AutoSaveMinutes }))) : null),
+      group("Appearance",
+        row("Theme", "Dark, light or whatever your computer uses.",
+          choice<Theme>({ dark: "Dark", light: "Light", system: "System" }, settings.theme, (theme) => change({ theme }))),
+        row("Blur the diagram", "Softens the diagram while the panel is open.", toggle("Blur the diagram", settings.blur, (blur) => change({ blur })))),
+    ],
   },
   {
-    id: "sets", title: "Sets and backup", icon: "star", intro: "Sets are created and edited in the panel. Here you can take them to another computer.",
+    id: "sets", title: "Sets", icon: "star", intro: "Sets are created and edited in the panel. Here you can take them to another computer.",
     content: () => {
       const file = h("input", { type: "file", accept: ".json,application/json", hidden: true, onchange: () => void importBackup(file.files?.[0]) });
       return [
@@ -142,14 +154,13 @@ const currentPage = (): Page => PAGES.find(({ id }) => id === location.hash.slic
 function render(): void {
   document.body.dataset.theme = settings.theme;
   const page = currentPage();
-  const { version } = browser.runtime.getManifest();
   document.querySelector("#sidebar")!.replaceChildren(
     h("div.brand", {}, h("span.logo", { "aria-hidden": "true" }), "Sigtastic"),
     h("nav", {}, ...PAGES.map(({ id, title, icon: name }) =>
       h("a", { href: `#${id}`, "aria-current": id === page.id ? "page" : undefined }, icon(name), title))),
-    h("p.version", {}, `Version ${version}`),
   );
-  document.querySelector("#page")!.replaceChildren(h("h1", {}, page.title), h("p.intro", {}, page.intro), ...page.content());
+  document.querySelector("#page")!.replaceChildren(h("h1", {}, page.title), h("p.intro", {}, page.intro), ...page.content(),
+    h("p.version", {}, `Sigtastic ${browser.runtime.getManifest().version}`));
   if (recording) document.querySelector<HTMLElement>('[data-recording="true"]')?.focus();
 }
 

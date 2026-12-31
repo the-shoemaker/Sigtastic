@@ -30,6 +30,7 @@ const step = async (name, run) => {
 };
 
 let clipboard = null;
+let revision = 1;
 await context.route("https://academic.signavio.com/**", async (route) => {
   const path = new URL(route.request().url()).pathname;
   const csp = { "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'" };
@@ -39,6 +40,7 @@ await context.route("https://academic.signavio.com/**", async (route) => {
     if (route.request().method() === "POST") clipboard = route.request().postData();
     return route.fulfill({ contentType: "application/json", body: clipboard ? "{}" : "null" });
   }
+  if (path === "/p/editordata") return route.fulfill({ contentType: "application/json", body: JSON.stringify({ revision, name: "Mock" }) });
   return route.fulfill({ status: 404, body: "" });
 });
 
@@ -215,11 +217,13 @@ await step("settings: theme, shortcut recording, conflict, page stays in sync", 
   await row.locator(".error").waitFor({ timeout: 2000 });
   await settings.keyboard.press("Alt+Shift+F");
   await row.getByText("Reset").waitFor({ timeout: 2000 });
-  await settings.getByRole("link", { name: "Sets and backup" }).click();
+  await settings.getByRole("link", { name: "Sets" }).click();
   await settings.getByText("Onboarding").waitFor({ timeout: 2000 });
   if (shots) await settings.screenshot({ path: join(shots, "settings-sets.png") });
-  await settings.getByRole("link", { name: "Appearance" }).click();
-  if (shots) await settings.screenshot({ path: join(shots, "settings-appearance.png") });
+  await settings.getByRole("link", { name: "General" }).click();
+  await settings.getByRole("switch", { name: "Save automatically" }).click();
+  await settings.getByRole("radio", { name: "1 min" }).click();
+  if (shots) await settings.screenshot({ path: join(shots, "settings-general.png") });
   await settings.getByRole("radio", { name: "Light" }).click();
   if (shots) await settings.screenshot({ path: join(shots, "settings-light.png") });
   await page.bringToFront();
@@ -228,6 +232,17 @@ await step("settings: theme, shortcut recording, conflict, page stays in sync", 
   assert.equal(await ui(".sigtastic").getAttribute("data-theme"), "light");
   await press(`${MOD}+p`, "ArrowUp", "ArrowUp", "ArrowUp");
   await shot("light");
+});
+await step("auto-save: saves after a minute, holds back when someone else saved", async () => {
+  for (let i = 0; i < 4; i += 1) await press("Escape");
+  await page.waitForFunction(() => window.mock.saves === 1, null, { timeout: 80_000 });
+  await ui(".toast").getByText("Saved automatically").waitFor({ timeout: 3000 });
+  revision = 2;
+  await press("Alt+Shift+D", "Enter");
+  await ui(".toast").getByText("changed somewhere else").waitFor({ timeout: 80_000 });
+  await shot("auto-save-conflict");
+  assert.equal(await page.evaluate(() => window.mock.saves), 1);
+  await page.evaluate(() => { window.onbeforeunload = null; });
 });
 await step("small window", async () => {
   for (let i = 0; i < 4; i += 1) await press("Escape");

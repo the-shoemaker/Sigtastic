@@ -3,7 +3,7 @@
 //   npm run build:firefox && FIREFOX=/path/to/firefox node scripts/dev/check-firefox.mjs [screenshot folder]
 // A Firefox for this: npx @puppeteer/browsers install firefox@stable --path <folder>
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, realpath, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, realpath, rm } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -12,6 +12,7 @@ import puppeteer from "puppeteer-core";
 
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 const shots = process.argv[2];
+if (shots) await mkdir(shots, { recursive: true });
 const csp = "default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'";
 let clipboard = "";
 const server = createServer(async (request, response) => {
@@ -22,6 +23,7 @@ const server = createServer(async (request, response) => {
     for await (const chunk of request) clipboard += chunk;
     return response.writeHead(200, { "content-type": "application/json" }).end("{}");
   }
+  if (path === "/p/editordata") return response.writeHead(200, { "content-type": "application/json" }).end('{"revision":1,"name":"Mock"}');
   response.writeHead(404).end();
 }).listen(0, "127.0.0.1");
 await new Promise((resolve) => server.once("listening", resolve));
@@ -86,6 +88,15 @@ try {
     await page.keyboard.type("manual");
     await page.keyboard.press("Enter");
     await page.waitForFunction('window.mock.canvas.getChildShapes(true).some((s) => s.getProperty("tasktype") === "Manual")', { timeout: 6000 });
+  });
+  await step("auto-save's save", async () => {
+    const answer = (method) => page.evaluate((method) => new Promise((resolve) => {
+      window.addEventListener("message", ({ data }) => data.to === "content" && data.id === method && resolve(data.result));
+      window.postMessage({ app: "sigtastic", to: "page", id: method, method, params: null }, location.origin);
+    }), method);
+    assert.equal(await answer("unsaved"), true);
+    assert.deepEqual(await answer("save"), { state: "saved" });
+    assert.equal(await page.evaluate(() => window.mock.saves), 1);
   });
   await step("keeps everything after a reload", async () => {
     await page.reload();

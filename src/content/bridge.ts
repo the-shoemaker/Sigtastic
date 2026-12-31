@@ -1,6 +1,8 @@
 import type { BridgeRequest, BridgeResponse, Method, Methods } from "../page/protocol";
 
 const TIMEOUT = 20_000;
+/** Longer than the page script waits for Signavio itself. */
+const SAVE_TIMEOUT = 120_000;
 const pending = new Map<string, { resolve: (value: never) => void; reject: (error: Error) => void }>();
 let ready: Promise<void> | null = null;
 
@@ -39,7 +41,7 @@ export async function call<M extends Method>(method: M, params: Methods[M]["para
     pending.set(id, { resolve, reject });
     window.setTimeout(() => {
       if (pending.delete(id)) reject(new Error("Signavio didn't answer. Reload the page and try again."));
-    }, TIMEOUT);
+    }, method === "save" ? SAVE_TIMEOUT : TIMEOUT);
     window.postMessage({ app: "sigtastic", to: "page", id, method, params } satisfies BridgeRequest, location.origin);
   });
 }

@@ -44,7 +44,6 @@ const ICONS = {
   check: `<path d="m5 12.5 4.5 4.5L19 7.5"/>`,
   chevron: `<path d="m7 10 5 5 5-5"/>`,
   keyboard: `<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M8 14h8"/>`,
-  appearance: `<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17A8.5 8.5 0 0 0 12 3.5Z" fill="currentColor"/>`,
   capture: `<path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16M12 9v6M9 12h6"/>`,
 } as const;
 export type IconName = keyof typeof ICONS;

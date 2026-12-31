@@ -2,7 +2,6 @@
 
 .sigtastic {
   --page: #131315;
-  --side: #19191c;
   --card: #1e1e21;
   --control: #2c2c31;
   --control-hover: #36363c;
@@ -10,7 +9,6 @@
 
 .sigtastic[data-theme="light"] {
   --page: #ffffff;
-  --side: #f5f5f7;
   --card: #f5f5f7;
   --control: #e6e6ea;
   --control-hover: #dcdce1;
@@ -19,19 +17,23 @@
 @media (prefers-color-scheme: light) {
   .sigtastic[data-theme="system"] {
     --page: #ffffff;
-    --side: #f5f5f7;
-    --card: #f5f5f7;
+      --card: #f5f5f7;
     --control: #e6e6ea;
     --control-hover: #dcdce1;
   }
 }
 
+/* Sidebar and page are centered together, on one background. */
 body {
   margin: 0;
   min-height: 100vh;
   display: grid;
-  grid-template-columns: 232px minmax(0, 1fr);
+  grid-template-columns: 170px minmax(0, 660px);
+  justify-content: center;
+  gap: 56px;
+  padding: 72px 32px 80px;
   background: var(--page);
+  font-size: 15px;
 }
 
 p {
@@ -43,20 +45,18 @@ p {
 
 aside {
   position: sticky;
-  top: 0;
-  height: 100vh;
-  display: flex;
-  flex-direction: column;
-  padding: 24px 12px 16px;
-  background: var(--side);
+  top: 72px;
+  align-self: start;
 }
 
 .brand {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 0 10px 22px;
-  font-size: 15px;
+  height: 36px;
+  padding: 0 12px;
+  margin-bottom: 20px;
+  font-size: 17px;
   font-weight: 600;
 }
 
@@ -75,13 +75,19 @@ nav {
 nav a {
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 34px;
-  padding: 0 10px;
-  border-radius: 9px;
+  gap: 11px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
   color: var(--muted);
+  font-size: 15.5px;
   font-weight: 500;
   text-decoration: none;
+}
+
+nav :is(.icon, .icon svg) {
+  width: 18px;
+  height: 18px;
 }
 
 nav a:hover {
@@ -89,44 +95,31 @@ nav a:hover {
 }
 
 nav a[aria-current] {
-  background: var(--control);
+  background: var(--card);
   color: var(--text);
-}
-
-.version {
-  margin-top: auto;
-  padding: 0 10px;
-  font-size: 12px;
-  color: var(--faint);
 }
 
 /* ------------------------------------------------------------------- page */
 
-main {
-  width: min(680px, 100% - 64px);
-  margin: 0 auto;
-  padding: 56px 0 80px;
-}
-
 h1 {
   margin: 0;
-  font-size: 24px;
+  font-size: 28px;
+  line-height: 36px;
   font-weight: 650;
   letter-spacing: -0.015em;
 }
 
 .intro {
   margin-top: 4px;
-  font-size: 14px;
 }
 
 section {
-  margin-top: 30px;
+  margin-top: 32px;
 }
 
 h2 {
-  margin: 0 0 8px 16px;
-  font-size: 12.5px;
+  margin: 0 0 8px 18px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--muted);
 }
@@ -141,9 +134,9 @@ h2 {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 56px;
-  padding: 9px 10px 9px 16px;
+  gap: 14px;
+  min-height: 64px;
+  padding: 11px 14px 11px 18px;
 }
 
 .row + .row::before {
@@ -151,7 +144,7 @@ h2 {
   position: absolute;
   top: 0;
   right: 0;
-  left: 16px;
+  left: 18px;
   height: 1px;
   background: var(--hairline);
 }
@@ -166,17 +159,22 @@ h2 {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13.5px;
   font-weight: 500;
 }
 
 .row-text p {
-  font-size: 12.5px;
+  font-size: 13.5px;
 }
 
 .error,
 .row-text .error {
   color: var(--danger);
+}
+
+.version {
+  margin: 28px 0 0 18px;
+  font-size: 13px;
+  color: var(--faint);
 }
 
 /* --------------------------------------------------------------- controls */
@@ -192,7 +190,8 @@ button {
 }
 
 .button {
-  height: 32px;
+  height: 34px;
+  flex: none;
   padding: 0 14px;
   border-radius: 9px;
   background: var(--control);
@@ -221,11 +220,11 @@ button {
 }
 
 .shortcut kbd {
-  min-width: 24px;
-  height: 24px;
+  min-width: 26px;
+  height: 26px;
   background: var(--control);
   color: var(--text);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .shortcut:hover kbd {
@@ -242,6 +241,7 @@ button {
 }
 
 .segments {
+  flex: none;
   display: flex;
   gap: 2px;
   padding: 3px;
@@ -250,8 +250,9 @@ button {
 }
 
 .segments button {
-  height: 28px;
+  height: 30px;
   padding: 0 12px;
+  font-size: 14px;
   border-radius: 7px;
   background: none;
   color: var(--muted);
@@ -301,35 +302,25 @@ button {
 }
 
 .message {
-  padding: 0 16px 14px;
+  padding: 0 18px 14px;
 }
 
-@media (max-width: 700px) {
+@media (max-width: 760px) {
   body {
     display: block;
+    padding: 20px 16px 48px;
   }
 
   aside {
     position: static;
-    height: auto;
-    padding: 14px 16px;
+    margin-bottom: 28px;
   }
 
   .brand {
-    padding: 0 0 12px;
+    margin-bottom: 8px;
   }
 
   nav {
     display: flex;
-  }
-
-  .version {
-    display: none;
-  }
-
-  main {
-    width: auto;
-    margin: 0 16px;
-    padding: 28px 0 48px;
   }
 }
