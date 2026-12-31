@@ -1,6 +1,6 @@
 {
   "name": "sigtastic",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,14 +12,15 @@
     "build": "npm run build:firefox && npm run build:chrome",
     "zip": "wxt zip --browser firefox",
     "zip:chrome": "wxt zip --browser chrome",
-    "typecheck": "npm run prepare:types && tsc --noEmit"
-  },
-  "dependencies": {
-    "webextension-polyfill": "^0.12.0"
+    "typecheck": "npm run prepare:types && tsc --noEmit",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm test"
   },
   "devDependencies": {
-    "@types/firefox-webext-browser": "^120.0.4",
+    "playwright-core": "1.66.1",
+    "puppeteer-core": "26.3.0",
     "typescript": "^5.8.2",
+    "vitest": "5.1.2",
     "wxt": "^0.20.7"
   }
 }

@@ -1,21 +1,11 @@
 import { defineConfig } from "wxt";
-import { SHORTCUT_DEFINITIONS } from "./src/shared/shortcuts";
 
-const commands = Object.fromEntries(
-  SHORTCUT_DEFINITIONS.filter((definition) => definition.context === "global").map((definition) => [
-    definition.id,
-    {
-      description: definition.title,
-    },
-  ]),
-);
+const SIGNAVIO = "*://*.signavio.com/*";
 
 export default defineConfig({
-  srcDir: ".",
-  modules: [],
-  manifest: {
+  manifest: ({ browser }) => ({
     name: "Sigtastic",
-    description: "Quickly insert favorite Signavio BPMN snippets from a keyboard-first overlay.",
+    description: "Insert, save and change BPMN elements in Signavio with a few keys.",
     icons: {
       16: "branding/icon-16.png",
       32: "branding/icon-32.png",
@@ -23,27 +13,24 @@ export default defineConfig({
       96: "branding/icon-96.png",
       128: "branding/icon-128.png",
     },
-    permissions: ["storage", "tabs", "activeTab"],
+    permissions: ["storage"],
     action: {
       default_icon: {
         16: "branding/action-16.png",
         32: "branding/action-32.png",
         64: "branding/action-64.png",
       },
-      default_title: "Open Sigtastic Settings",
+      default_title: "Sigtastic Settings",
     },
-    host_permissions: ["*://*.signavio.com/*"],
-    browser_specific_settings: {
-      gecko: {
-        id: "sigtastic@example.local",
-      },
-    },
-    commands,
-    web_accessible_resources: [
-      {
-        matches: ["*://*.signavio.com/*"],
-        resources: ["clipboard-hook.js"],
-      },
-    ],
-  },
+    web_accessible_resources: [{ matches: [SIGNAVIO], resources: ["bridge.js"] }],
+    ...(browser === "firefox" && {
+      browser_specific_settings: {
+        gecko: {
+          id: "sigtastic@example.local",
+          strict_min_version: "128.0",
+          data_collection_permissions: { required: ["none"] },
+        },
+      } as object,
+    }),
+  }),
 });

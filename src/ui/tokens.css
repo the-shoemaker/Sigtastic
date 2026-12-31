@@ -1,0 +1,111 @@
+/* Shared by the panel inside Signavio and the settings page. */
+.sigtastic {
+  --bg: rgb(24 24 27 / 0.66);
+  --glass: blur(48px) saturate(180%) brightness(0.5);
+  --bg-solid: #1c1c1f;
+  --raised: rgb(46 46 52 / 0.78);
+  --text: #f4f4f6;
+  --muted: rgb(235 235 245 / 0.62);
+  --faint: rgb(235 235 245 / 0.42);
+  --hairline: rgb(255 255 255 / 0.09);
+  --edge: rgb(255 255 255 / 0.14);
+  --tint: rgb(255 255 255 / 0.05);
+  --tint-strong: rgb(255 255 255 / 0.1);
+  --ring: rgb(255 255 255 / 0.62);
+  --key: rgb(255 255 255 / 0.09);
+  --danger: #ff7b7b;
+  --shadow: 0 0 0 0.5px rgb(0 0 0 / 0.6), 0 24px 70px rgb(0 0 0 / 0.5), 0 4px 16px rgb(0 0 0 / 0.25);
+
+  --line: #c9c9d0;
+  --ok: #55d48c;
+  color-scheme: dark;
+}
+
+.sigtastic[data-theme="light"] {
+  --bg: rgb(248 248 250 / 0.7);
+  --glass: blur(48px) saturate(180%);
+  --bg-solid: #f6f6f8;
+  --raised: rgb(255 255 255 / 0.84);
+  --text: #1b1b1f;
+  --muted: rgb(40 40 50 / 0.68);
+  --faint: rgb(40 40 50 / 0.5);
+  --hairline: rgb(0 0 0 / 0.08);
+  --edge: rgb(0 0 0 / 0.12);
+  --tint: rgb(0 0 0 / 0.035);
+  --tint-strong: rgb(0 0 0 / 0.07);
+  --ring: rgb(0 0 0 / 0.55);
+  --key: rgb(0 0 0 / 0.06);
+  --danger: #cf2f2f;
+  --shadow: 0 0 0 0.5px rgb(0 0 0 / 0.1), 0 24px 70px rgb(0 0 0 / 0.26), 0 4px 16px rgb(0 0 0 / 0.1);
+
+  --line: #55555e;
+  --ok: #14894a;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: light) {
+  .sigtastic[data-theme="system"] {
+    --bg: rgb(248 248 250 / 0.7);
+    --glass: blur(48px) saturate(180%);
+    --bg-solid: #f6f6f8;
+    --raised: rgb(255 255 255 / 0.84);
+    --text: #1b1b1f;
+    --muted: rgb(40 40 50 / 0.68);
+    --faint: rgb(40 40 50 / 0.5);
+    --hairline: rgb(0 0 0 / 0.08);
+    --edge: rgb(0 0 0 / 0.12);
+    --tint: rgb(0 0 0 / 0.035);
+    --tint-strong: rgb(0 0 0 / 0.07);
+    --ring: rgb(0 0 0 / 0.55);
+    --key: rgb(0 0 0 / 0.06);
+    --danger: #cf2f2f;
+    --shadow: 0 0 0 0.5px rgb(0 0 0 / 0.1), 0 24px 70px rgb(0 0 0 / 0.26), 0 4px 16px rgb(0 0 0 / 0.1);
+
+    --line: #55555e;
+    --ok: #14894a;
+    color-scheme: light;
+  }
+}
+
+.sigtastic,
+.sigtastic * {
+  box-sizing: border-box;
+}
+
+.sigtastic {
+  font: 400 13px/1.4 ui-sans-serif, -apple-system, "SF Pro Text", "Segoe UI Variable", "Segoe UI", Inter, system-ui, sans-serif;
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* :where keeps this weaker than any class. */
+:where(.sigtastic button, .sigtastic input, .sigtastic select) {
+  font: inherit;
+  color: inherit;
+}
+
+.icon,
+.icon svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.keys {
+  display: inline-flex;
+  gap: 3px;
+  flex: none;
+}
+
+kbd {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--key);
+  color: var(--muted);
+  font: 500 11px/1 ui-sans-serif, -apple-system, "Segoe UI", system-ui, sans-serif;
+}

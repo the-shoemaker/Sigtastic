@@ -1,100 +1,48 @@
-import {
-  getDefaultShortcutBindings,
-  normalizeShortcutBindings,
-  type QuickMenuNumberModifier,
-  type ShortcutActionId,
-  type ShortcutBinding,
-} from "./shortcuts";
+import { ACTIONS, migrateShortcuts, type ShortcutOverrides } from "./shortcuts";
 
-export const SETTINGS_STORAGE_KEY = "settings";
-export const SETTINGS_VERSION = 1;
-
-export type SigtasticSettings = {
-  version: number;
-  shortcuts: Record<ShortcutActionId, ShortcutBinding>;
-  appearance: {
-    overlayBackdropBlur: boolean;
-  };
-  quickMenu: {
-    numberShortcutModifier: QuickMenuNumberModifier;
-  };
+export type Theme = "dark" | "light" | "system";
+export type Settings = {
+  version: 2;
+  theme: Theme;
+  /** Blur the diagram behind the panel. */
+  blur: boolean;
+  shortcuts: ShortcutOverrides;
 };
 
-type StorageShape = {
-  settings?: unknown;
-};
+export const SETTINGS_KEY = "settings";
+export const defaultSettings = (): Settings => ({ version: 2, theme: "dark", blur: true, shortcuts: {} });
 
-const clone = <T>(value: T): T => structuredClone(value);
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
 
-export function getDefaultSettings(): SigtasticSettings {
-  return {
-    version: SETTINGS_VERSION,
-    shortcuts: getDefaultShortcutBindings(),
-    appearance: {
-      overlayBackdropBlur: true,
-    },
-    quickMenu: {
-      numberShortcutModifier: "auto",
-    },
-  };
-}
-
-export function normalizeSettings(rawValue: unknown): SigtasticSettings {
-  const defaults = getDefaultSettings();
-  if (!rawValue || typeof rawValue !== "object") {
-    return defaults;
+export function parseSettings(raw: unknown): Settings {
+  const settings = defaultSettings();
+  if (!isRecord(raw)) return settings;
+  const shortcuts = isRecord(raw.shortcuts) ? raw.shortcuts : {};
+  if (raw.version !== 2) {
+    const appearance = isRecord(raw.appearance) ? raw.appearance : {};
+    if (typeof appearance.overlayBackdropBlur === "boolean") settings.blur = appearance.overlayBackdropBlur;
+    settings.shortcuts = migrateShortcuts(shortcuts);
+    return settings;
   }
-
-  const candidate = rawValue as Partial<SigtasticSettings> & {
-    appearance?: Record<string, unknown>;
-  };
-
-  return {
-    version: SETTINGS_VERSION,
-    shortcuts: normalizeShortcutBindings(candidate.shortcuts),
-    appearance: {
-      overlayBackdropBlur:
-        typeof candidate.appearance?.overlayBackdropBlur === "boolean"
-          ? candidate.appearance.overlayBackdropBlur
-          : defaults.appearance.overlayBackdropBlur,
-    },
-    quickMenu: {
-      numberShortcutModifier:
-        candidate.quickMenu?.numberShortcutModifier === "alt" ||
-        candidate.quickMenu?.numberShortcutModifier === "ctrl" ||
-        candidate.quickMenu?.numberShortcutModifier === "command" ||
-        candidate.quickMenu?.numberShortcutModifier === "auto"
-          ? candidate.quickMenu.numberShortcutModifier
-          : defaults.quickMenu.numberShortcutModifier,
-    },
-  };
-}
-
-export async function getSettings(): Promise<SigtasticSettings> {
-  const data = (await browser.storage.local.get(SETTINGS_STORAGE_KEY)) as StorageShape;
-  const settings = normalizeSettings(data.settings);
-
-  if (JSON.stringify(data.settings) !== JSON.stringify(settings)) {
-    await browser.storage.local.set({
-      [SETTINGS_STORAGE_KEY]: clone(settings),
-    });
+  if (raw.theme === "light" || raw.theme === "system") settings.theme = raw.theme;
+  if (typeof raw.blur === "boolean") settings.blur = raw.blur;
+  for (const { id } of ACTIONS) {
+    const value = shortcuts[id];
+    if (typeof value === "string" && value) settings.shortcuts[id] = value;
   }
-
   return settings;
 }
 
-export async function setSettings(settings: SigtasticSettings): Promise<SigtasticSettings> {
-  const normalized = normalizeSettings(settings);
-  await browser.storage.local.set({
-    [SETTINGS_STORAGE_KEY]: clone(normalized),
-  });
-  return normalized;
-}
+export const loadSettings = async (): Promise<Settings> =>
+  parseSettings((await browser.storage.local.get(SETTINGS_KEY))[SETTINGS_KEY]);
 
-export async function updateSettings(
-  updater: (current: SigtasticSettings) => SigtasticSettings,
-): Promise<SigtasticSettings> {
-  const current = await getSettings();
-  const next = updater(current);
-  return setSettings(next);
+export const saveSettings = async (settings: Settings): Promise<void> => {
+  await browser.storage.local.set({ [SETTINGS_KEY]: settings });
+};
+
+export function onSettingsChange(listener: (settings: Settings) => void): void {
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes[SETTINGS_KEY]) listener(parseSettings(changes[SETTINGS_KEY].newValue));
+  });
 }
